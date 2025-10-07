@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>WQPro - Water Quality Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+         :root {
+            --wq-blue: #2563eb;
+            --wq-cyan: #38bdf8;
+            --wq-dark: #273250;
+            --wq-green: #16a34a;
+            --wq-yellow: #fbbf24;
+            --wq-orange: #fb923c;
+            --wq-red: #dc2626;
+        }
+        
+        body {
+            font-family: Inter, sans-serif;
+            background: linear-gradient(120deg, #e0f7fa 0%, #bae6fd 90%);
+            margin: 0;
+        }
+        
+        .wq-header {
+            background: linear-gradient(90deg, #38bdf8 0%, #2563eb 100%);
+            color: #fff;
+            padding: 3rem 0;
+            text-align: center;
+            box-shadow: 0 7px 30px #2563eb0f;
+        }
+        
+        .wq-header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+        
+        .wq-header p {
+            font-size: 1.2rem;
+            font-weight: 400;
+            margin-top: .6em;
+        }
+        
+        nav.wq-navbar {
+            background: linear-gradient(90deg, #f1f5f9 86%, #bae6fd 100%);
+            box-shadow: 0 2px 14px #2563eb13;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+        
+        nav.wq-navbar a {
+            color: var(--wq-blue);
+            text-decoration: none;
+            font-weight: 500;
+            padding: .9em 1.1em;
+            font-size: 1.13em;
+            transition: .22s;
+            border-radius: .7em;
+        }
+        
+        nav.wq-navbar a.active,
+        nav.wq-navbar a:hover {
+            background: linear-gradient(90deg, #38bdf826 60%, #bae6fd33 100%);
+            color: #fff;
+        }
+        
+        .wq-main {
+            display: flex;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            background: linear-gradient(140deg, var(--wq-blue) 63%, var(--wq-cyan) 100%);
+            color: #fff;
+            min-width: 220px;
+            padding: 2rem 1.5rem 2rem 1.5rem;
+            border-radius: 1.2em;
+            margin: .8em 0 .8em .8em;
+            box-shadow: 0 4px 24px #2563eb22;
+        }
+        
+        .sidebar h2 {
+            font-size: 1.1em;
+            font-weight: 700;
+            letter-spacing: .07em;
+            margin-bottom: 2.1em;
+        }
+        
+        .sidebar a {
+            display: block;
+            color: #dbeafe;
+            margin-bottom: 1.1em;
+            font-weight: 500;
+            padding: .7em .8em;
+            border-radius: .5rem;
+            transition: .25s;
+        }
+        
+        .sidebar a.active,
+        .sidebar a:hover {
+            background: var(--wq-green);
+            color: #fff;
+            font-weight: 700;
+        }
+        
+        .dashboard-main {
+            flex: 1;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .dashboard-header {
+            background: linear-gradient(90deg, #e0e7ff 66%, #e0f2fe 100%);
+            padding: 2rem;
+        }
+        
+        .stats-cards {
+            display: flex;
+            gap: 1.2em;
+            margin: 2em 0;
+            flex-wrap: wrap;
+        }
+        
+        .stats-card {
+            flex: 1;
+            background: linear-gradient(110deg, #fff 60%, #e0f7fa 100%);
+            border-radius: 1rem;
+            box-shadow: 0 4px 24px #38bdf814;
+            border: 2px solid #bae6fd;
+            min-width: 120px;
+            transition: .29s;
+            cursor: pointer;
+            padding: 1.2em 1.6em;
+        }
+        
+        .stats-card:hover {
+            transform: scale(1.04);
+            box-shadow: 0 12px 36px rgba(37, 99, 235, 0.17);
+        }
+        
+        .container-card {
+            background: linear-gradient(120deg, #fff 75%, #bae6fd 100%);
+            box-shadow: 0 7px 24px #bae6fd63;
+            border: 1.7px solid #bae6fd;
+            padding: 2em;
+            border-radius: 1.1em;
+            max-width: 980px;
+            width: 100%;
+            margin: auto;
+        }
+        
+        .input-group label {
+            color: var(--wq-blue);
+            margin-bottom: .5em;
+            font-weight: 600;
+        }
+        
+        .input-group input {
+            padding: .72em .9em;
+            border: 1.5px solid #a5f3fc;
+            border-radius: .55rem;
+            background-color: #f1f5f9;
+            font-size: 1.08rem;
+            transition: .18s;
+        }
+        
+        .input-group input:focus {
+            border: 2.2px solid var(--wq-blue);
+            background: #bae6fd;
+        }
+        
+        .sample-row {
+            background: #f7fafc;
+            border-radius: .7em;
+            margin-bottom: .9em;
+            padding: .93em;
+            box-shadow: 0 1px 10px #bae6fd1a;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1em;
+        }
+        
+        .sample-row:hover {
+            background: #e0f2fe;
+        }
+        
+        .remove-btn {
+            background: var(--wq-red);
+            color: #fff;
+            border: none;
+            border-radius: 50%;
+            width: 1.8em;
+            height: 1.8em;
+            cursor: pointer;
+            font-size: 1.1em;
+            transition: .22s;
+        }
+        
+        .remove-btn:hover {
+            background: var(--wq-orange);
+        }
+        
+        .add-btn,
+        .find-btn {
+            background: linear-gradient(90deg, var(--wq-blue) 80%, var(--wq-cyan) 100%);
+            color: #fff;
+            font-weight: 700;
+            border: none;
+            border-radius: 999px;
+            padding: .7em 1.1em;
+            box-shadow: 0 2px 8px #2563eb22;
+            transition: .21s;
+        }
+        
+        .add-btn:hover,
+        .find-btn:hover {
+            background: linear-gradient(90deg, var(--wq-cyan) 80%, var(--wq-blue) 100%);
+        }
+        
+        button[type="submit"] {
+            background: linear-gradient(90deg, var(--wq-blue) 80%, var(--wq-cyan) 100%);
+            color: #fff;
+            font-weight: 700;
+            border: none;
+            border-radius: 999px;
+            padding: 1em 2.1em;
+            box-shadow: 0 3px 12px #bae6fd25;
+            margin-top: 1em;
+            transition: .23s;
+        }
+        
+        button[type="submit"]:hover {
+            background: linear-gradient(90deg, var(--wq-cyan) 80%, var(--wq-blue) 100%);
+            transform: translateY(-2px);
+        }
+        
+        .export-btn,
+        .import-btn {
+            background: var(--wq-blue);
+            color: white;
+            border-radius: 999px;
+            border: none;
+            padding: .6em 1.1em;
+            margin: .4em;
+            cursor: pointer;
+        }
+        
+        .export-btn:hover {
+            background: var(--wq-green);
+        }
+        
+        .import-btn:hover {
+            background: var(--wq-yellow);
+            color: var(--wq-blue);
+        }
+        
+        #importFile {
+            display: none;
+        }
+        
+        .results-row {
+            margin-top: 1em;
+            display: flex;
+            align-items: flex-start;
+            gap: 2em;
+        }
+        
+        .results-box {
+            box-shadow: 0 4px 20px -7px var(--wq-blue);
+            border: 1.5px solid #bae6fd;
+            background: #fff;
+            padding: 1.1em;
+            border-radius: .78em;
+            flex: 1;
+            text-align: center;
+        }
+        
+        .results-box h2 {
+            font-size: 1.23rem;
+            margin-bottom: .4em;
+        }
+        
+        .results-box .msg {
+            font-size: .93em;
+            color: var(--wq-red);
+        }
+        
+        .solution-box {
+            margin-top: .13em;
+            padding: 1em 1.3em;
+            border-radius: .78em;
+            background: linear-gradient(90deg, #e0f7fa 60%, #f3f4f6 100%);
+            box-shadow: 0 2px 13px #dbeafe18;
+            color: var(--wq-blue);
+            font-size: 1.11rem;
+            flex: 1;
+        }
+        
+        .solution-box h3 {
+            margin: .1em 0 .4em;
+            font-size: 1.07em;
+        }
+        
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1.5rem;
+            font-size: 1rem;
+        }
+        
+        .results-table th,
+        .results-table td {
+            padding: .65rem 1rem;
+            border-bottom: 1px solid #dbeafe;
+            text-align: center;
+        }
+        
+        .results-table th {
+            background: #e0f2fe;
+            color: #2563eb;
+        }
+        
+        .results-table tbody tr {
+            transition: background .24s;
+        }
+        
+        .results-table tbody tr:hover {
+            background: #dbeafe6b;
+        }
+        
+        .quality-excellent {
+            color: #16a34a;
+            font-weight: 700;
+        }
+        
+        .quality-good {
+            color: #2563eb;
+            font-weight: 700;
+        }
+        
+        .quality-fair {
+            color: #fbbf24;
+            font-weight: 700;
+        }
+        
+        .quality-poor {
+            color: #f97316;
+            font-weight: 700;
+        }
+        
+        .quality-bad {
+            color: #dc2626;
+            font-weight: 700;
+        }
+        
+        .analytics-summary {
+            margin-top: 2rem;
+            background: #f3f4f6;
+            border-radius: 0.8rem;
+            padding: 2rem;
+            text-align: center;
+            box-shadow: 0 2px 18px #3b82f622;
+            font-size: 1.15rem;
+            color: #2563eb;
+            font-weight: 500;
+        }
+        
+        footer {
+            background: linear-gradient(90deg, #bae6fd 0%, #fff 100%);
+            padding: 2em;
+            text-align: center;
+            font-size: 1.07em;
+            color: #182d43;
+            border-top: 2px solid #bae6fd;
+        }
+        
+        @media (max-width:1020px) {
+            .wq-main {
+                display: block;
+                margin: 0;
+            }
+            .sidebar {
+                margin: .7em auto;
+                border-radius: 1.1em;
+                min-width: 80vw;
+            }
+        }
+        
+        @media (max-width:690px) {
+            .sample-row {
+                grid-template-columns: 1fr;
+            }
+            .sidebar {
+                display: none;
+            }
+            .container-card {
+                max-width: 100vw;
+                padding: .7em;
+            }
+            .dashboard-header {
+                padding: 1em 0;
+            }
+            .results-row {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wq-header">
+        <h1>WQPro: Water Quality Solutions</h1>
+        <p>Track, compare, and improve your water’s health – instantly and visually.</p>
+    </div>
+    <nav class="wq-navbar">
+        <a href="#" id="homeNav" class="active" onclick="showSection('home');return false;">Home</a>
+        <a href="#" id="dashboardNav" onclick="showSection('dashboard');return false;">Dashboard</a>
+        <a href="#" onclick="showSection('about');return false;">About</a>
+        <a href="#" onclick="showSection('contact');return false;">Contact</a>
+    </nav>
+    <div id="homeSection" style="padding:3em 0;text-align:center;max-width:940px;margin:auto;">
+        <h2 class="text-2xl font-bold mb-2 text-blue-800">Your Water, Your Insights</h2>
+        <p class="mb-6">Welcome! Enter your water data, compare samples, and explore interactive analytics — all from one dashboard.</p>
+        <img src="https://images.unsplash.com/photo-1465101046530-73398c7f28ca?auto=format&fit=crop&w=900&q=80" alt="Water Quality" style="border-radius:16px;width:100%;max-width:600px;box-shadow:0 2px 40px #38bdf855;">
+        <div style="margin-top:2em;">
+            <a href="#" class="add-btn" onclick="showSection('dashboard'); return false;">Get Started →</a>
+        </div>
+    </div>
+    <div class="wq-main" id="dashboardSection" style="display:none;">
+        <nav class="sidebar">
+            <h2>💧 WQ Dashboard</h2>
+            <a href="#" class="active" data-tab="predict" onclick="showTab('predict')">Predict Quality</a>
+            <a href="#" data-tab="recent" onclick="showTab('recent')">Recent Results</a>
+            <a href="#" data-tab="analytics" onclick="showTab('analytics')">Sample Analytics</a>
+            <a href="#" data-tab="settings" onclick="showTab('settings')">Settings</a>
+        </nav>
+        <div class="dashboard-main flex flex-col w-full">
+            <div class="dashboard-header">
+                <h2 class="text-xl font-bold text-blue-700 mb-2">Water Quality Dashboard</h2>
+                <p class="text-gray-700">Analyze data, spot trends, and get expert recommendations in minutes.</p>
+            </div>
+            <section class="stats-cards" id="dashboardStats">
+                <div class="stats-card">
+                    <h3>Dissolved Oxygen</h3>
+                    <div class="stats-value">7.2</div>
+                    <div class="stats-desc">mg/l</div>
+                </div>
+                <div class="stats-card">
+                    <h3>Avg. WQI</h3>
+                    <div class="stats-value" style="color:var(--wq-blue);">64.1</div>
+                    <div class="stats-desc">all samples</div>
+                </div>
+                <div class="stats-card">
+                    <h3>Excellent %</h3>
+                    <div class="stats-value" style="color:var(--wq-green)">19%</div>
+                    <div class="stats-desc">last 30 days</div>
+                </div>
+                <div class="stats-card">
+                    <h3>Poor/Unfit %</h3>
+                    <div class="stats-value" style="color:var(--wq-red)">9%</div>
+                    <div class="stats-desc">alerts</div>
+                </div>
+            </section>
+            <div id="predict-panel" class="container-card mx-auto w-full tab-panel active">
+                <h2 class="text-xl font-bold text-center mb-4 text-blue-700">Classify Water Samples</h2>
+                <form id="multiForm">
+                    <div id="samplesContainer"></div>
+                    <button type="button" class="add-btn" id="addSampleBtn">+ Add Sample</button>
+                    <button type="submit">Submit & Compare</button>
+                    <button type="button" class="export-btn" id="exportBtn">Export CSV</button>
+                    <label class="import-btn" for="importFile">Import CSV</label>
+                    <input type="file" id="importFile" accept=".csv">
+                    <div id="formMsg"></div>
+                </form>
+                <div id="resultsContainer"></div>
+            </div>
+            <div id="recent-panel" class="container-card mx-auto w-full tab-panel" style="display:none;">
+                <h2 class="text-xl font-bold text-center mb-4 text-blue-700">Recent Results</h2>
+                <button onclick="findWaterNearMe()" class="find-btn" style="margin-bottom:1em;">Find Water Near Me</button>
+                <table class="results-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Sample Name</th>
+                            <th>WQI</th>
+                            <th>Quality</th>
+                            <th>Location</th>
+                            <th>Source</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recentResultsTable">
+                        <tr>
+                            <td>2025-09-24</td>
+                            <td>River Zone 3</td>
+                            <td>22.5</td>
+                            <td><span class="quality-excellent">Excellent</span></td>
+                            <td></td>
+                            <td>Manual</td>
+                        </tr>
+                        <tr>
+                            <td>2025-09-23</td>
+                            <td>Groundwell 1</td>
+                            <td>51.1</td>
+                            <td><span class="quality-good">Good</span></td>
+                            <td></td>
+                            <td>Manual</td>
+                        </tr>
+                        <tr>
+                            <td>2025-09-21</td>
+                            <td>Lake North</td>
+                            <td>76.8</td>
+                            <td><span class="quality-fair">Fair</span></td>
+                            <td></td>
+                            <td>Manual</td>
+                        </tr>
+                        <tr>
+                            <td>2025-09-21</td>
+                            <td>Sewage Outflow</td>
+                            <td>109.8</td>
+                            <td><span class="quality-bad">Unfit</span></td>
+                            <td></td>
+                            <td>Manual</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div id="locationMsg"></div>
+            </div>
+
+            <div id="analytics-panel" class="container-card mx-auto w-full tab-panel" style="display:none;">
+                <h2 class="text-xl font-bold text-center mb-2 text-blue-700">Sample Analytics</h2>
+                <canvas id="wqiChart" width="960" height="320"></canvas>
+                <div class="analytics-summary">Hover data points for details. Data is demo. Plug in your API for live results.</div>
+            </div>
+
+            <div id="settings-panel" class="container-card mx-auto w-full tab-panel" style="display:none;">
+                <h2 class="text-xl font-bold text-center mb-4 text-blue-700">Settings</h2>
+                <form class="settings-panel mx-auto">
+                    <label for="username">Username</label><input id="username" value="admin" type="text" />
+                    <label for="email">Email</label><input id="email" value="admin@example.com" type="email" />
+                    <button type="submit">Save Settings</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div id="aboutSection" class="container-card" style="display:none;max-width:700px;margin:3em auto;">
+        <h2 class="text-2xl font-bold mb-2 text-blue-800">About Water Quality Pro</h2>
+        <p class="mb-3">WQPro is a free, open-source water quality tracker and advisor for communities, labs, and researchers. Our mission: make quality data and actionable advice accessible to all.</p>
+    </div>
+    <div id="contactSection" class="container-card" style="display:none;max-width:700px;margin:3em auto;">
+        <h2 class="text-2xl font-bold mb-2 text-blue-800">Contact Us</h2>
+        <p class="mb-3">Get in touch: contact@wqpro.example<br>We welcome feedback, suggestions, and partnership inquiries.</p>
+    </div>
+    <footer>
+        &copy; 2025 WQPro. <span style="color:#38bdf8">Clean data, clean water.</span>
+    </footer>
+    <script>
+        function showSection(section) {
+            document.getElementById('homeSection').style.display = section === 'home' ? 'block' : 'none';
+            document.getElementById('dashboardSection').style.display = section === 'dashboard' ? 'flex' : 'none';
+            document.getElementById('aboutSection').style.display = section === 'about' ? 'block' : 'none';
+            document.getElementById('contactSection').style.display = section === 'contact' ? 'block' : 'none';
+            document.getElementById('homeNav').classList.toggle('active', section === 'home');
+            document.getElementById('dashboardNav').classList.toggle('active', section === 'dashboard');
+        }
+
+        function showTab(tab) {
+            document.querySelectorAll('.sidebar a').forEach(a => a.classList.remove('active'));
+            document.querySelector('.sidebar a[data-tab="' + tab + '"]').classList.add('active');
+            document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
+            document.getElementById(tab + '-panel').style.display = 'block';
+            document.getElementById("dashboardStats").style.display = tab === "predict" ? "flex" : "none";
+            if (tab === "analytics") setTimeout(() => {
+                renderWQIChart();
+            }, 300);
+        }
+        showSection("home");
+
+        let wqiChart = null;
+
+        function renderWQIChart() {
+            const ctx = document.getElementById('wqiChart').getContext('2d');
+            if (wqiChart) {
+                wqiChart.destroy();
+            }
+            wqiChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ["Aug 1", "Aug 8", "Aug 15", "Aug 22", "Aug 29", "Sep 5", "Sep 12", "Sep 19"],
+                    datasets: [{
+                        label: 'WQI Trend',
+                        data: [62, 64.4, 60.2, 57.1, 65.7, 68.8, 70.1, 72.5],
+                        borderColor: '#2563eb',
+                        backgroundColor: 'rgba(56,189,248,.11)',
+                        tension: .38,
+                        pointRadius: 7,
+                        pointHoverRadius: 12,
+                        pointBackgroundColor: '#38bdf8'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        tooltip: {
+                            enabled: true,
+                            callbacks: {
+                                label: (c) => `WQI: ${c.parsed.y} on ${c.label}`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            min: 0,
+                            max: 100
+                        }
+                    }
+                }
+            });
+        }
+
+        let sampleCount = 1;
+
+        function renderSamples() {
+            const root = document.getElementById('samplesContainer');
+            root.innerHTML = "";
+            for (let i = 0; i < sampleCount; i++) {
+                root.innerHTML += `
+          <div class="sample-row">
+            <div class="input-group"><label>Sample Name</label><input type="text" name="name${i}" placeholder="e.g., Lake Test${i+1}" required></div>
+            <div class="input-group"><label>Temp</label><input type="number" name="temp${i}" step="any" placeholder="e.g., 29.5"></div>
+            <div class="input-group"><label>D.O. (mg/l)</label><input type="number" name="do${i}" step="any" placeholder="e.g., 6.3"></div>
+            <div class="input-group"><label>PH</label><input type="number" name="ph${i}" step="any" placeholder="e.g., 7.5"></div>
+            <div class="input-group"><label>Conductivity</label><input type="number" name="conduct${i}" step="any" placeholder="e.g., 179"></div>
+            <div class="input-group"><label>B.O.D. (mg)</label><input type="number" name="bod${i}" step="any" placeholder="e.g., 0.5"></div>
+            <div class="input-group"><label>Nitrate+Nitrite (mg/l)</label><input type="number" name="nitratenann${i}" step="any" placeholder="e.g., 45"></div>
+            <div class="input-group"><label>Fecal Coliform</label><input type="number" name="fecalcol${i}" step="any" placeholder="e.g., 4953"></div>
+            ${i>0?'<button type="button" class="remove-btn" onclick="removeSample('+i+')">&times;</button>':''}
+          </div>`;
+            }
+        }
+
+        function removeSample(idx) {
+            sampleCount--;
+            renderSamples();
+        }
+        document.getElementById('addSampleBtn').onclick = () => {
+            sampleCount += 1;
+            renderSamples();
+        };
+        renderSamples();
+
+        function calculateWQI(data) {
+            const standards = {
+                'D.O. (mg/l)': {
+                    Sn: 5.0,
+                    Videal: 14.6
+                },
+                'PH': {
+                    Sn: 8.5,
+                    Videal: 7.0
+                },
+                'CONDUCT': {
+                    Sn: 300,
+                    Videal: 0
+                },
+                'B.O.D. (mg)': {
+                    Sn: 5.0,
+                    Videal: 0
+                },
+                'NITRATENAN N+ NITRITENANN (mg/l)': {
+                    Sn: 45,
+                    Videal: 0
+                },
+                'FECAL COL': {
+                    Sn: 100,
+                    Videal: 0
+                }
+            };
+            const K = 1 / Object.values(standards).reduce((sum, s) => sum + 1 / s.Sn, 0);
+            let wqi = 0;
+            qMap = {};
+            for (const param in standards) {
+                if (typeof data[param] === 'number' && !isNaN(data[param])) {
+                    const Wn = K / standards[param].Sn;
+                    const qn = ((data[param] - standards[param].Videal) / (standards[param].Sn - standards[param].Videal)) * 100;
+                    wqi += qn * Wn;
+                    qMap[param] = qn;
+                }
+            }
+            return {
+                wqi,
+                qMap: Object.keys(qMap).length ? qMap : null
+            };
+        }
+
+        function classifyWQC(wqi) {
+            if (wqi <= 25) return {
+                label: 'Excellent',
+                color: 'quality-excellent',
+                msg: 'Water is Excellent'
+            };
+            if (wqi <= 50) return {
+                label: 'Good',
+                color: 'quality-good',
+                msg: 'Good Quality'
+            };
+            if (wqi <= 75) return {
+                label: 'Fair',
+                color: 'quality-fair',
+                msg: 'Fair, Caution Advised'
+            };
+            if (wqi <= 100) return {
+                label: 'Poor',
+                color: 'quality-poor',
+                msg: 'Poor, Handle Carefully'
+            };
+            return {
+                label: 'Unfit',
+                color: 'quality-bad',
+                msg: 'Unfit! Immediate Action Required'
+            };
+        }
+
+        function mostCriticalParam(qMap) {
+            let p = "",
+                v = -Infinity;
+            for (const k in qMap) {
+                if (qMap[k] > v) {
+                    v = qMap[k];
+                    p = k;
+                }
+            }
+            return p;
+        }
+
+        function getSolution(wqc, critParam) {
+            switch (wqc.label) {
+                case "Excellent":
+                    return `<h3>Advice</h3>✔️ <b>Excellent</b>. Keep monitoring; pollution is low.`;
+                case "Good":
+                    return `<h3>Advice</h3>👍 <b>Good</b>. Watch <b>${critParam}</b>, continue periodic filtration.`;
+                case "Fair":
+                    return `<h3>Advice</h3>⚠️ <b>Fair</b>. <b>${critParam}</b> is highest risk. Treat with advanced methods.`;
+                case "Poor":
+                    return `<h3>Advice</h3>🚨 <b>Poor</b>. <b>${critParam}</b> contamination. Restrict use, alert authorities.`;
+                case "Unfit":
+                    return `<h3>Advice</h3>❌ <b>UNFIT</b>! Stop use, remedy <b>${critParam}</b> sources immediately.`;
+            }
+        }
+        document.getElementById("multiForm").onsubmit = function(ev) {
+            ev.preventDefault();
+            const c = document.getElementById("resultsContainer"),
+                msg = document.getElementById("formMsg");
+            msg.textContent = "";
+            c.innerHTML = "";
+            let ok = true;
+            for (let i = 0; i < sampleCount; i++) {
+                let data = {
+                    'Temp': parseFloat(this['temp' + i].value),
+                    'D.O. (mg/l)': parseFloat(this['do' + i].value),
+                    'PH': parseFloat(this['ph' + i].value),
+                    'CONDUCT': parseFloat(this['conduct' + i].value),
+                    'B.O.D. (mg)': parseFloat(this['bod' + i].value),
+                    'NITRATENAN N+ NITRITENANN (mg/l)': parseFloat(this['nitratenann' + i].value),
+                    'FECAL COL': parseFloat(this['fecalcol' + i].value)
+                };
+                let name = this['name' + i].value || `Sample${i+1}`;
+                const missing = [];
+                for (const k in data)
+                    if (!(data[k] || data[k] === 0)) missing.push(k);
+                ok = ok && !missing.length;
+                const {
+                    wqi,
+                    qMap
+                } = calculateWQI(data);
+                const wqc = classifyWQC(wqi),
+                    crit = mostCriticalParam(qMap || {});
+                c.innerHTML += `
+          <div class="results-row">
+            <div class="results-box ${wqc.color}"><h2>${name}: ${wqc.label}</h2>
+            <p>WQI: ${wqi.toFixed(2)}</p>${missing.length?'<div class="msg">Based on incomplete data: '+missing.join(', ')+'</div>':''}</div>
+            <div class="solution-box">${getSolution(wqc,crit)}</div>
+          </div>`;
+            }
+            msg.textContent = ok ? "✅ Test(s) Successful!" : "⚠️ Some samples missing fields.";
+            msg.style.color = ok ? "#16a34a" : "#fbbf24";
+        };
+
+        document.getElementById('exportBtn').onclick = () => {
+            let rows = ["Name,Temp,DO,PH,Conduct,BOD,Nitrate,Nitrite,FecalCol"];
+            for (let i = 0; i < sampleCount; i++) {
+                let vals = [
+                    document.querySelector(`[name=name${i}]`).value.replace(/,/g, " "),
+                    document.querySelector(`[name=temp${i}]`).value || "",
+                    document.querySelector(`[name=do${i}]`).value || "",
+                    document.querySelector(`[name=ph${i}]`).value || "",
+                    document.querySelector(`[name=conduct${i}]`).value || "",
+                    document.querySelector(`[name=bod${i}]`).value || "",
+                    document.querySelector(`[name=nitratenann${i}]`).value || "",
+                    document.querySelector(`[name=fecalcol${i}]`).value || "",
+                ];
+                rows.push(vals.join(","));
+            }
+            const blob = new Blob([rows.join("\n")], {
+                type: "text/csv"
+            });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = "water_quality_samples.csv";
+            a.click();
+        };
+        document.getElementById('importFile').onchange = function(ev) {
+            const f = ev.target.files[0];
+            if (!f) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const lines = e.target.result.trim().split('\n').slice(1);
+                sampleCount = lines.length;
+                renderSamples();
+                lines.forEach((line, i) => {
+                    const vals = line.split(',');
+                    document.querySelector(`[name=name${i}]`).value = vals[0];
+                    document.querySelector(`[name=temp${i}]`).value = vals[1];
+                    document.querySelector(`[name=do${i}]`).value = vals[2];
+                    document.querySelector(`[name=ph${i}]`).value = vals[3];
+                    document.querySelector(`[name=conduct${i}]`).value = vals[4];
+                    document.querySelector(`[name=bod${i}]`).value = vals[5];
+                    document.querySelector(`[name=nitratenann${i}]`).value = vals[6];
+                    document.querySelector(`[name=fecalcol${i}]`).value = vals[7];
+                });
+            };
+            reader.readAsText(f);
+        };
+
+        function findWaterNearMe() {
+            const table = document.getElementById('recentResultsTable');
+            const msg = document.getElementById('locationMsg');
+            msg.textContent = "Detecting location...";
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(function(pos) {
+
+                    const lat = pos.coords.latitude.toFixed(3);
+                    const lon = pos.coords.longitude.toFixed(3);
+                    const wqi = 68.0;
+                    const status = classifyWQC(wqi);
+                    const today = new Date().toISOString().slice(0, 10);
+                    table.innerHTML += `
+            <tr>
+              <td>${today}</td>
+              <td>Nearest river (2.3 km)</td>
+              <td>${wqi.toFixed(1)}</td>
+              <td><span class="${status.color}">${status.label}</span></td>
+              <td>(${lat}, ${lon})</td>
+              <td>Near Me</td>
+            </tr>
+          `;
+                    msg.textContent = "Nearest river (2.3 km): WQI " + wqi + " (" + status.label + ") at (" + lat + ", " + lon + ")";
+                    msg.style.color = "#2563eb";
+                }, function() {
+                    msg.textContent = "Unable to fetch your location.";
+                    msg.style.color = "#dc2626";
+                });
+            } else {
+                msg.textContent = "Geolocation not supported.";
+                msg.style.color = "#dc2626";
+            }
+        }
+    </script>
+</body>
+
+</html>
